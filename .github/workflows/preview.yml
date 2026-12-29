@@ -1,7 +1,7 @@
 name: Camera Preview
 
-# Chỉ chạy tay để không bào quota khi push. File này mới ở local;
-# khi Hoàng push lên GitHub cần quyền workflows.
+# Chỉ chạy tay để không bào quota khi push. Android đủ 4 chip +
+# universal; job publish-release đăng prerelease vào GitHub Releases.
 on:
   workflow_dispatch:
 
@@ -35,15 +35,26 @@ jobs:
           flutter pub get
           flutter analyze
           flutter test
-      - name: Build Android preview arm64-v8a
+      - name: Build Android preview 4 chip và universal
         run: |
-          flutter build apk --release --target-platform android-arm64
+          set -euo pipefail
+          flutter build apk --release
+          mkdir -p build/release-assets
+          for abi in armeabi-v7a arm64-v8a x86 x86_64 universal; do
+            src=$(find build/app/outputs/apk/release build/app/outputs/flutter-apk -name "*$abi*.apk" 2>/dev/null | head -n 1 || true)
+            if [ -z "$src" ] && [ "$abi" = universal ]; then
+              src=$(find build/app/outputs/flutter-apk -name "app-release.apk" 2>/dev/null | head -n 1 || true)
+            fi
+            if [ -z "$src" ]; then echo "::error::Thiếu APK $abi; dừng, không đăng Release thiếu chip."; exit 1; fi
+            cp "$src" "build/release-assets/Camera-0.1.2-build.3-preview-$abi.apk"
+          done
+          find build/release-assets -name 'mapping.txt' -delete
+          ls -lh build/release-assets
       - name: Upload artifact Android preview
         uses: actions/upload-artifact@v4
         with:
           name: camera-android-preview
-          path: |
-            build/app/outputs/flutter-apk/*.apk
+          path: build/release-assets/*
           if-no-files-found: error
 
   ios-preview:
@@ -107,3 +118,43 @@ jobs:
           name: camera-ios-preview
           path: build/ios/ipa/*.ipa
           if-no-files-found: error
+
+  publish-release:
+    name: Đăng GitHub Release preview
+    needs: [android-preview, ios-preview]
+    if: ${{ always() && needs.android-preview.result == 'success' }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Tải artifact Android và iOS đã tạo được
+        uses: actions/download-artifact@v4
+        with:
+          pattern: camera-*-preview*
+          path: release-assets
+          merge-multiple: true
+      - name: Đăng file vào GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          find release-assets -name 'mapping.txt' -delete
+          test -n "$(find release-assets -type f -print -quit)"
+          tag="v0.1.2-build.3-preview"
+          title="Camera 0.1.2+3 preview"
+          {
+            echo "Camera 0.1.2+3 - môi trường preview (prerelease)."
+            echo "Commit: $GITHUB_SHA"
+            echo "Android: APK armeabi-v7a, arm64-v8a, x86, x86_64 và universal."
+            echo "iOS chỉ đính kèm khi job iOS tạo được IPA/file simulator thật; thiếu credential thì job iOS dừng rõ và không có file iOS giả."
+            echo "Không đính mapping.txt."
+          } > release-notes.md
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release edit "$tag" --title "$title" --notes-file release-notes.md --prerelease
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "$title" --notes-file release-notes.md --prerelease
+          fi
+          gh release upload "$tag" release-assets/* --clobber
+          gh release view "$tag" --json url,tagName,isPrerelease,assets
