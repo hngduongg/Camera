@@ -1,0 +1,77 @@
+name: Camera Development
+
+# Chỉ chạy tay để không bào quota khi push. File này mới ở local;
+# khi Hoàng push lên GitHub cần quyền workflows.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: camera-development-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  android-development:
+    name: Android Development
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Flutter pub get, analyze, test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+      - name: Build Android development arm64-v8a
+        run: |
+          flutter build apk --debug --target-platform android-arm64
+      - name: Upload artifact Android development
+        uses: actions/upload-artifact@v4
+        with:
+          name: camera-android-development
+          path: |
+            build/app/outputs/flutter-apk/*.apk
+          if-no-files-found: error
+
+  ios-development:
+    name: iOS Development
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Flutter pub get, analyze, test
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
+          flutter precache --ios
+
+      - name: Build iOS simulator debug không ký
+        run: flutter build ios --debug --simulator --no-codesign
+      - name: Đóng gói Runner.app simulator
+        run: ditto -c -k --sequesterRsrc --keepParent build/ios/iphonesimulator/Runner.app build/ios/iphonesimulator/Camera-development-simulator.zip
+      - name: Upload artifact iOS development simulator
+        uses: actions/upload-artifact@v4
+        with:
+          name: camera-ios-development-simulator
+          path: build/ios/iphonesimulator/Camera-development-simulator.zip
+          if-no-files-found: error
