@@ -25,7 +25,7 @@ workflows:
           flutter pub get
           flutter analyze
           flutter test
-      - name: Build Android production arm64-v8a
+      - name: Build Android production 4 chip, universal và AAB
         script: |
             set -euo pipefail
             : "${CM_KEYSTORE_PATH:?Thiếu keystore production camera_production_keystore; dừng, không ký debug thay thế.}"
@@ -36,14 +36,15 @@ workflows:
             export CAMERA_ANDROID_KEYSTORE_PASSWORD="$CM_KEYSTORE_PASSWORD"
             export CAMERA_ANDROID_KEY_ALIAS="$CM_KEY_ALIAS"
             export CAMERA_ANDROID_KEY_PASSWORD="$CM_KEY_PASSWORD"
-            flutter build appbundle --release --target-platform android-arm64
-            flutter build apk --release --target-platform android-arm64
+            flutter build appbundle --release
+            flutter build apk --release
       - name: Build iOS production
         script: |
           xcode-project use-profiles
           flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
     artifacts:
       - build/app/outputs/bundle/release/*.aab
+      - build/app/outputs/apk/release/*.apk
       - build/app/outputs/flutter-apk/*.apk
       - build/ios/ipa/*.ipa
 
@@ -65,14 +66,15 @@ workflows:
           flutter pub get
           flutter analyze
           flutter test
-      - name: Build Android preview arm64-v8a
+      - name: Build Android preview 4 chip và universal
         script: |
-          flutter build apk --release --target-platform android-arm64
+          flutter build apk --release
       - name: Build iOS preview
         script: |
           xcode-project use-profiles
           flutter build ipa --release --export-options-plist=/Users/builder/export_options.plist
     artifacts:
+      - build/app/outputs/apk/release/*.apk
       - build/app/outputs/flutter-apk/*.apk
       - build/ios/ipa/*.ipa
 
@@ -91,13 +93,14 @@ workflows:
           flutter pub get
           flutter analyze
           flutter test
-      - name: Build Android development arm64-v8a
+      - name: Build Android development 4 chip và universal
         script: |
-          flutter build apk --debug --target-platform android-arm64
+          flutter build apk --debug
       - name: Build iOS development
         script: |
           flutter build ios --debug --simulator --no-codesign
           ditto -c -k --sequesterRsrc --keepParent build/ios/iphonesimulator/Runner.app build/ios/iphonesimulator/Camera-development-simulator.zip
     artifacts:
+      - build/app/outputs/apk/debug/*.apk
       - build/app/outputs/flutter-apk/*.apk
       - build/ios/iphonesimulator/Camera-development-simulator.zip

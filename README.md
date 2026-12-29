@@ -7,7 +7,7 @@ Android và **Swift** cho phần máy ảnh gốc trên iOS. Giao diện kính l
 kính trượt bằng lò xo trên thanh chế độ, kéo ngang theo ngón tay thả ra
 hút vào mục gần nhất, nút kính phình nhẹ khi ấn.
 
-> Phiên bản hiện tại: **0.1.1+2**. Phần Android Kotlin/CameraX đã có đầy
+> Phiên bản hiện tại: **0.1.2+3**. Phần Android Kotlin/CameraX đã có đầy
 > đủ trong `android/`; phần iOS Swift nằm trong `ios/Runner/`. Máy phát
 > triển này **chưa có Flutter SDK trong PATH**, nên chưa chạy
 > `flutter analyze`, chưa build APK/IPA và chưa chạy thử trên máy thật.
@@ -116,14 +116,19 @@ flutter test
 ### Android
 
 ```sh
-flutter build apk --release --target-platform android-arm64
+flutter build apk --release
+flutter build appbundle --release
 ```
 
-Bản phát hành chỉ đóng gói kiến trúc **arm64-v8a** và bật
+Android đóng gói đủ 4 chip **armeabi-v7a, arm64-v8a, x86, x86_64** kèm
+APK universal bằng Gradle ABI splits; production có thêm AAB. Lưu ý
+Flutter không còn engine `android-x86`, nên APK x86 phải được kiểm chứng
+riêng trên giả lập/máy x86 trước khi coi là chạy được, không tuyên bố
+chạy thật chỉ vì Gradle tạo được file. Bản release bật
 `isMinifyEnabled = true` (tương đương `minifyEnabled = true`, R8),
 `isShrinkResources = true` (tương đương `shrinkResources = true`), kèm
 `proguard-android-optimize.txt` và `android/app/proguard-rules.pro`.
-Bản debug không bị giới hạn kiến trúc. Cài thử lên máy thật bằng
+Bản debug cũng xuất đủ 4 chip + universal. Cài thử lên máy thật bằng
 `flutter install` hoặc chép tệp APK trong
 `build/app/outputs/flutter-apk/` sang máy.
 
@@ -142,20 +147,32 @@ phát triển của chủ ứng dụng và cài lên iPhone thật (máy ảnh k
 
 ## Workflow build 5 dịch vụ × 3 môi trường
 
-Tất cả workflow chỉ chạy tay, không tự build khi push. Production Android
-là AAB + APK `arm64-v8a` release có shrink/ProGuard/R8 và ký khoá
+Tất cả workflow chỉ chạy tay, không tự build khi push. Android cả ba môi
+trường đều xuất APK **armeabi-v7a, arm64-v8a, x86, x86_64** kèm universal.
+Production Android thêm AAB, release có shrink/ProGuard/R8 và ký khoá
 production; thiếu khoá thì dừng rõ ràng, không ký debug rồi gọi là
-production. Preview Android là APK `arm64-v8a` release có
-shrink/ProGuard/R8, ký debug/test và ghi rõ không phải khoá production.
-Development Android là APK debug `arm64-v8a`, không minify/R8. iOS
-production/preview chỉ tạo IPA khi có chứng chỉ/profile thật của chủ ứng
-dụng; development là bản simulator debug không ký. Artifact không gồm
-`mapping.txt`. Version giữ nguyên `0.1.1+2` trong `pubspec.yaml`; workflow
-không tự tăng version.
+production. Preview Android là APK release có shrink/ProGuard/R8, ký
+debug/test và ghi rõ không phải khoá production. Development Android là
+APK debug, không minify/R8. iOS production/preview chỉ tạo IPA khi có
+chứng chỉ/profile thật của chủ ứng dụng; development là bản simulator
+debug không ký. Artifact không gồm `mapping.txt`. Version là `0.1.2+3`
+trong `pubspec.yaml`; workflow không tự tăng version.
+
+Riêng **GitHub Actions** tự đăng file vào mục **Releases** của
+`hngduongg/Camera` sau khi Android build thành công: production là release
+chính với tag `v0.1.2-build.3-production`, preview là prerelease tag
+`v0.1.2-build.3-preview`, development là prerelease tag
+`v0.1.2-build.3-development`. Mỗi release đính APK 4 chip + universal,
+production đính thêm AAB; IPA/file simulator iOS chỉ đính khi job iOS tạo
+được file thật, thiếu credential thì job iOS dừng rõ và không có file iOS
+giả. Job đăng release dùng `GITHUB_TOKEN` tự cấp với quyền
+`contents: write` chỉ ở job đó. Codemagic, Appcircle, CircleCI và Expo
+xuất artifact đủ 4 chip + universal trong chính dịch vụ đó, không dùng
+token GitHub bịa để đăng chéo.
 
 | Dịch vụ | Production | Preview | Development | Cách chạy tay |
 | --- | --- | --- | --- | --- |
-| GitHub Actions | `.github/workflows/production.yml` | `.github/workflows/preview.yml` | `.github/workflows/development.yml` | Actions → chọn workflow → Run workflow. File mới chỉ ở local, chưa push; khi push cần quyền `workflows`. |
+| GitHub Actions | `.github/workflows/production.yml` | `.github/workflows/preview.yml` | `.github/workflows/development.yml` | Actions → chọn workflow → Run workflow; build xong tự đăng GitHub Release/prerelease. Bản sửa 0.1.2+3 đang ở local, chưa push; khi push cần quyền `workflows`. |
 | Codemagic | workflow `production` trong `codemagic.yaml` | workflow `preview` | workflow `development` | Start new build → chọn đúng workflow. Không khai báo `triggering`, nên không tự chạy khi push. Máy `mac_mini_m2`. |
 | Appcircle | `appcircle/android-production.yml`, `appcircle/ios-production.yml` | `appcircle/android-preview.yml`, `appcircle/ios-preview.yml` | `appcircle/android-development.yml`, `appcircle/ios-development.yml` | Upload từng YAML vào đúng Build profile Android/iOS và workflow môi trường tương ứng, tắt auto trigger, rồi bấm Start Build. Appcircle không tự đọc file trong repo. |
 | CircleCI | workflow `production` trong `.circleci/config.yml` | workflow `preview` | workflow `development` | Trigger Pipeline, đặt parameter `environment` đúng môi trường; mặc định `none` nên push không build. Production còn phải duyệt approval. Đây là tài khoản email/tổ chức The First Collection để dành, dùng từ tốn. |
@@ -191,9 +208,10 @@ repo. Các tên dưới đây là chỗ Hoàng tự nhập trên dịch vụ:
   iOS dùng credential đã lưu; preview Android ký debug, development
   Android debug, development iOS simulator không cần credential.
 
-Trạng thái hiện tại: workflow mới chỉ viết ở local, **chưa push, chưa
-trigger build cloud, chưa tốn credit/quota và chưa build thật** trên bất
-kỳ dịch vụ nào.
+Trạng thái hiện tại: bản 0.1.1+2 đã push lên `hngduongg/Camera`; bản sửa
+0.1.2+3 (4 chip + universal + GitHub Releases) đang ở local, **chưa push,
+chưa trigger build cloud, chưa tốn credit/quota và chưa build thật** trên
+bất kỳ dịch vụ nào.
 
 ## Giới hạn đã biết
 

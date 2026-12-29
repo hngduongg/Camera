@@ -10,7 +10,7 @@ on:
 
 jobs:
   android-preview:
-    name: Android Preview APK ký debug
+    name: Android Preview APK 4 chip và universal ký debug
     type: build
     environment: preview
     params:
@@ -20,10 +20,10 @@ jobs:
       credentials: none
       app_identifier: com.dart.camera
       project_directory: android
-      gradle_command: ":app:assembleRelease -PcameraAbi=arm64-v8a"
+      gradle_command: ":app:assembleRelease"
       application_archive_path: "/build/app/outputs/apk/release/*.apk"
       auto_increment: false
-      message: Camera preview Android APK
+      message: Camera preview Android APK 4 chip và universal
       hooks:
         after_checkout:
           - name: Cài Flutter stable và kiểm tra Dart
@@ -78,8 +78,8 @@ jobs:
               FLUTTER_APPLICATION_PATH=$(pwd)
               FLUTTER_TARGET=lib/main.dart
               FLUTTER_BUILD_DIR=build
-              FLUTTER_BUILD_NAME=0.1.1
-              FLUTTER_BUILD_NUMBER=2
+              FLUTTER_BUILD_NAME=0.1.2
+              FLUTTER_BUILD_NUMBER=3
               DART_OBFUSCATION=false
               TRACK_WIDGET_CREATION=true
               TREE_SHAKE_ICONS=false

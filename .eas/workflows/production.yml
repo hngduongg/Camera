@@ -10,7 +10,7 @@ on:
 
 jobs:
   android-production-aab:
-    name: Android Production AAB
+    name: Android Production AAB 4 chip
     type: build
     environment: production
     params:
@@ -20,10 +20,10 @@ jobs:
       credentials: remote
       app_identifier: com.dart.camera
       project_directory: android
-      gradle_command: ":app:bundleRelease -PcameraAbi=arm64-v8a"
+      gradle_command: ":app:bundleRelease"
       application_archive_path: "/build/app/outputs/bundle/release/*.aab"
       auto_increment: false
-      message: Camera production Android AAB
+      message: Camera production Android AAB 4 chip
       hooks:
         after_checkout:
           - name: Cài Flutter stable và kiểm tra Dart
@@ -44,7 +44,7 @@ jobs:
                 echo "sdk.dir=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
               } > android/local.properties
   android-production-apk:
-    name: Android Production APK
+    name: Android Production APK 4 chip và universal
     type: build
     environment: production
     params:
@@ -56,10 +56,10 @@ jobs:
       credentials: remote
       app_identifier: com.dart.camera
       project_directory: android
-      gradle_command: ":app:assembleRelease -PcameraAbi=arm64-v8a"
+      gradle_command: ":app:assembleRelease"
       application_archive_path: "/build/app/outputs/apk/release/*.apk"
       auto_increment: false
-      message: Camera production Android APK
+      message: Camera production Android APK 4 chip và universal
       hooks:
         after_checkout:
           - name: Cài Flutter stable và kiểm tra Dart
@@ -114,8 +114,8 @@ jobs:
               FLUTTER_APPLICATION_PATH=$(pwd)
               FLUTTER_TARGET=lib/main.dart
               FLUTTER_BUILD_DIR=build
-              FLUTTER_BUILD_NAME=0.1.1
-              FLUTTER_BUILD_NUMBER=2
+              FLUTTER_BUILD_NAME=0.1.2
+              FLUTTER_BUILD_NUMBER=3
               DART_OBFUSCATION=false
               TRACK_WIDGET_CREATION=true
               TREE_SHAKE_ICONS=false

@@ -2,7 +2,7 @@
 # Upload file này vào đúng Build profile Android/Flutter, workflow production.
 # Appcircle không tự đọc file trong repo. Chỉ bấm Start Build tay;
 # tắt auto trigger trong profile để không bào quota.
-# Artifact: AAB + APK production ký khoá production.
+# Artifact: AAB + APK production đủ 4 chip + universal, ký khoá production.
 ---
 directories:
 - AC_OUTPUT_DIR
@@ -87,14 +87,14 @@ steps:
   inputs:
   - AC_FLUTTER_PROJECT_DIR: $AC_REPOSITORY_DIR
   - AC_FLUTTER_BUILD_MODE: "release"
-  - AC_FLUTTER_BUILD_EXTRA_ARGS: "--target-platform android-arm64"
+  - AC_FLUTTER_BUILD_EXTRA_ARGS: ""
   - AC_OUTPUT_TYPE: "AAB"
   outputs:
   - AC_APK_PATH: AC_APK_PATH
   - AC_AAB_PATH: AC_AAB_PATH
 - componentType: appcircle_custom_script
   componentVersion: 1.0.*
-  stepName: Build thêm APK production và gom artifact
+  stepName: Build thêm APK production 4 chip, universal và gom artifact
   enabled: true
   onError: $exit
   webUrl: https://github.com/appcircleio/appcircle-custom-script-component
@@ -104,15 +104,25 @@ steps:
   - Script: |
       set -euo pipefail
       cd "$AC_REPOSITORY_DIR"
-      flutter build apk --release --target-platform android-arm64
+      flutter build apk --release
       mkdir -p "$AC_OUTPUT_DIR"
-      cp build/app/outputs/flutter-apk/app-release.apk "$AC_OUTPUT_DIR/Camera-production-arm64-v8a.apk"
+      for abi in armeabi-v7a arm64-v8a x86 x86_64 universal; do
+        src=$(find "build/app/outputs/apk/release" "build/app/outputs/flutter-apk" -name "*$abi*.apk" 2>/dev/null | head -n 1 || true)
+        if [ -z "$src" ] && [ "$abi" = universal ]; then
+          src=$(find "build/app/outputs/flutter-apk" -name "app-release.apk" 2>/dev/null | head -n 1 || true)
+        fi
+        if [ -z "$src" ]; then echo "Thiếu APK $abi; dừng, không xuất artifact thiếu chip."; exit 1; fi
+        cp "$src" "$AC_OUTPUT_DIR/Camera-production-$abi.apk"
+      done
+      find "$AC_OUTPUT_DIR" -name 'mapping.txt' -delete
+      ls -lh "$AC_OUTPUT_DIR"
       if [ -n "${AC_AAB_PATH:-}" ] && [ -f "$AC_AAB_PATH" ]; then
-        cp "$AC_AAB_PATH" "$AC_OUTPUT_DIR/Camera-production-arm64-v8a.aab"
+        cp "$AC_AAB_PATH" "$AC_OUTPUT_DIR/Camera-production.aab"
       else
-        cp build/app/outputs/bundle/release/app-release.aab "$AC_OUTPUT_DIR/Camera-production-arm64-v8a.aab"
+        cp build/app/outputs/bundle/release/app-release.aab "$AC_OUTPUT_DIR/Camera-production.aab"
       fi
       find "$AC_OUTPUT_DIR" -name 'mapping.txt' -delete
+      ls -lh "$AC_OUTPUT_DIR"
 - componentType: appcircle_export_build_artifacts
   componentVersion: 1.0.*
   stepName: Export Build Artifacts

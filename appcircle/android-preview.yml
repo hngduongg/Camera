@@ -2,7 +2,7 @@
 # Upload file này vào đúng Build profile Android/Flutter, workflow preview.
 # Appcircle không tự đọc file trong repo. Chỉ bấm Start Build tay;
 # tắt auto trigger trong profile để không bào quota.
-# Artifact: APK release ký debug, không phải khoá production.
+# Artifact: APK release ký debug đủ 4 chip + universal, không phải khoá production.
 ---
 directories:
 - AC_OUTPUT_DIR
@@ -71,14 +71,14 @@ steps:
   inputs:
   - AC_FLUTTER_PROJECT_DIR: $AC_REPOSITORY_DIR
   - AC_FLUTTER_BUILD_MODE: "release"
-  - AC_FLUTTER_BUILD_EXTRA_ARGS: "--target-platform android-arm64"
+  - AC_FLUTTER_BUILD_EXTRA_ARGS: ""
   - AC_OUTPUT_TYPE: "APK"
   outputs:
   - AC_APK_PATH: AC_APK_PATH
   - AC_AAB_PATH: AC_AAB_PATH
 - componentType: appcircle_custom_script
   componentVersion: 1.0.*
-  stepName: Gom APK preview ký debug
+  stepName: Gom APK preview 4 chip và universal ký debug
   enabled: true
   onError: $exit
   webUrl: https://github.com/appcircleio/appcircle-custom-script-component
@@ -88,8 +88,16 @@ steps:
   - Script: |
       set -euo pipefail
       mkdir -p "$AC_OUTPUT_DIR"
-      cp "$AC_REPOSITORY_DIR/build/app/outputs/flutter-apk/app-release.apk" "$AC_OUTPUT_DIR/Camera-preview-arm64-v8a-debug-signed.apk"
+      for abi in armeabi-v7a arm64-v8a x86 x86_64 universal; do
+        src=$(find "$AC_REPOSITORY_DIR/build/app/outputs/apk/release" "$AC_REPOSITORY_DIR/build/app/outputs/flutter-apk" -name "*$abi*.apk" 2>/dev/null | head -n 1 || true)
+        if [ -z "$src" ] && [ "$abi" = universal ]; then
+          src=$(find "$AC_REPOSITORY_DIR/build/app/outputs/flutter-apk" -name "app-release.apk" 2>/dev/null | head -n 1 || true)
+        fi
+        if [ -z "$src" ]; then echo "Thiếu APK $abi; dừng, không xuất artifact thiếu chip."; exit 1; fi
+        cp "$src" "$AC_OUTPUT_DIR/Camera-preview-$abi-debug-signed.apk"
+      done
       find "$AC_OUTPUT_DIR" -name 'mapping.txt' -delete
+      ls -lh "$AC_OUTPUT_DIR"
 - componentType: appcircle_export_build_artifacts
   componentVersion: 1.0.*
   stepName: Export Build Artifacts

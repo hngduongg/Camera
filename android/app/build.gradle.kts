@@ -25,13 +25,26 @@ android {
         versionCode = flutter.versionCode
         versionName = flutter.versionName
 
-        // Workflow Gradle trực tiếp có thể truyền -PcameraAbi=arm64-v8a
-        // để development/preview cũng chỉ đóng gói arm64-v8a.
-        val requestedAbi = providers.gradleProperty("cameraAbi").orNull
-        if (!requestedAbi.isNullOrBlank()) {
-            ndk {
-                abiFilters += requestedAbi
-            }
+        // Cả production/preview/development đều đóng gói đủ 4 chip
+        // Android. Lưu ý: Flutter không còn engine android-x86, nên
+        // APK x86 nếu Gradle tạo ra phải được kiểm chứng riêng trên
+        // giả lập/máy x86 trước khi coi là chạy được.
+        ndk {
+            abiFilters += listOf(
+                "armeabi-v7a",
+                "arm64-v8a",
+                "x86",
+                "x86_64",
+            )
+        }
+    }
+
+    splits {
+        abi {
+            isEnable = true
+            reset()
+            include("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+            isUniversalApk = true
         }
     }
 
@@ -77,11 +90,6 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
-            ndk {
-                // Bản phát hành chỉ đóng gói arm64-v8a; debug vẫn giữ
-                // đủ kiến trúc để chạy máy ảo/máy thử khác.
-                abiFilters += "arm64-v8a"
-            }
         }
     }
 }

@@ -1,7 +1,7 @@
 name: camera
 description: "Ứng dụng máy ảnh Camera (com.dart.camera) viết bằng Dart và Flutter, giao diện kính lỏng hiệu ứng nước, phần máy ảnh gốc viết bằng Kotlin cho Android và Swift cho iOS."
 publish_to: "none"
-version: 0.1.1+2
+version: 0.1.2+3
 
 environment:
   sdk: ">=3.4.0 <4.0.0"

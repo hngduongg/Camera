@@ -10,7 +10,7 @@ on:
 
 jobs:
   android-development:
-    name: Android Development debug APK
+    name: Android Development debug APK 4 chip và universal
     type: build
     environment: development
     params:
@@ -20,10 +20,10 @@ jobs:
       credentials: none
       app_identifier: com.dart.camera
       project_directory: android
-      gradle_command: ":app:assembleDebug -PcameraAbi=arm64-v8a"
+      gradle_command: ":app:assembleDebug"
       application_archive_path: "/build/app/outputs/apk/debug/*.apk"
       auto_increment: false
-      message: Camera development Android debug APK
+      message: Camera development Android debug APK 4 chip và universal
       hooks:
         after_checkout:
           - name: Cài Flutter stable và kiểm tra Dart
@@ -78,8 +78,8 @@ jobs:
               FLUTTER_APPLICATION_PATH=$(pwd)
               FLUTTER_TARGET=lib/main.dart
               FLUTTER_BUILD_DIR=build
-              FLUTTER_BUILD_NAME=0.1.1
-              FLUTTER_BUILD_NUMBER=2
+              FLUTTER_BUILD_NAME=0.1.2
+              FLUTTER_BUILD_NUMBER=3
               DART_OBFUSCATION=false
               TRACK_WIDGET_CREATION=true
               TREE_SHAKE_ICONS=false
